@@ -32,6 +32,20 @@ python -m clip_evaluator.update "clóvis de barros" "cortella" --format short
 
 It writes to `CLIP_EVALUATOR_DATA` when set, swaps the file in atomically and keeps edits made while it was searching. New items come with `"reviewed": false` and without the opening line and the reason: they stay out of the prompts until you fill in `why` and remove `"reviewed": false`, so text from YouTube never reaches the AI without a human look.
 
+## Edit style suggestion
+
+`style_hint(fmt)` suggests the edit style the repertoire's hits use: the model (`ruptura` when most of their views
+are in black-and-white videos, `limpo` otherwise) and the edit level (`subtle`, `bold` or `max`, from how often
+they cut), weighted by views. The numbers come from the videos themselves:
+
+```bash
+python -m clip_evaluator.style --format short
+```
+
+For each reviewed example it downloads a small 240p copy (no audio, deleted right after), measures with ffmpeg the
+share in black and white and the cuts per minute, and saves them next to the example. Needs `yt-dlp` and `ffmpeg`.
+Add `--again` to measure everything again.
+
 ## Settings
 
 | Variable | Default | What it does |

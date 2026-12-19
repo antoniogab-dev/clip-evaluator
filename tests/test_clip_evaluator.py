@@ -162,3 +162,29 @@ def test_update_writes_the_configured_file_and_keeps_edits(tmp_path, monkeypatch
     assert data["shorts"][1] == {"title": "New", "channel": "c", "views": 10, "seconds": 60, "theme": "medo",
                                  "opening": "", "why": "", "reviewed": False}
     assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_style_recommendation_weighs_by_views():
+    from clip_evaluator.style import level_for, recommend
+
+    hits = [
+        {"views": 2_000_000, "style": {"gray_share": 0.9, "cuts_per_min": 10.0}},
+        {"views": 500_000, "style": {"gray_share": 0.0, "cuts_per_min": 1.0}},
+        {"views": 100, "style": {"gray_share": 0.0, "cuts_per_min": 30.0}},
+        {"views": 999_999_999},  # not measured: ignored
+    ]
+    hint = recommend(hits)
+    assert hint["model"] == "ruptura" and hint["level"] == "bold" and hint["examples"] == 3
+    assert recommend([{"views": 5}]) is None
+    assert [level_for(x) for x in (0, 5.9, 6, 13.9, 14)] == ["subtle", "subtle", "bold", "bold", "max"]
+
+
+def test_style_hint_reads_the_repertoire(tmp_path, monkeypatch):
+    from clip_evaluator import style_hint
+
+    rep = tmp_path / "rep.json"
+    rep.write_text('{"shorts": [{"title": "A", "views": 10, "style": {"gray_share": 0.1, "cuts_per_min": 20}}]}',
+                   encoding="utf-8")
+    monkeypatch.setenv("CLIP_EVALUATOR_DATA", str(rep))
+    assert style_hint("short")["level"] == "max"
+    assert style_hint("long") is None

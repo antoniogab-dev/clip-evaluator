@@ -9,7 +9,8 @@ score clips (SupoClip, LongCut and CutForge).
 from .prompts import LONG_RULES, SHORT_RULES, format_for, ranking_block, selection_block
 from .repertoire import load
 from .search import theme_examples, theme_of
+from .style import style_hint
 
 __version__ = "0.1.0"
-__all__ = ["selection_block", "ranking_block", "format_for", "theme_examples", "theme_of", "load",
+__all__ = ["selection_block", "ranking_block", "format_for", "theme_examples", "theme_of", "style_hint", "load",
            "SHORT_RULES", "LONG_RULES"]
