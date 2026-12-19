@@ -1,0 +1,59 @@
+# clip-evaluator
+
+A repertoire of what makes a video clip work, for the AIs that pick and score clips in **SupoClip**,
+**LongCut** and, later, **CutForge**.
+
+It gives two text blocks to add to the prompts:
+
+- `selection_block(fmt)`: rules drawn from retention research (Shorts and long videos) and real philosophy
+  Shorts with hundreds of thousands to millions of views, each with its opening line and why it worked. It goes
+  into the prompt that picks the moments.
+- `ranking_block(fmt, theme)`: the same, plus the videos **on this video's theme** that worked on YouTube, both
+  the most viewed of all time and the ones working right now. They are looked up on the spot and cached for 3
+  days. It goes into the prompt that compares the candidates and gives the final score.
+
+Formats: `short` (YouTube Shorts), `tiktok` (1.5 to 2 min) and `long` (10 to 20 min cuts).
+
+```python
+from clip_evaluator import selection_block, ranking_block, theme_of
+
+pick_prompt = PICK_PROMPT + "\n\n" + selection_block("short")
+score_prompt = SCORE_PROMPT + "\n\n" + ranking_block("short", theme_of(["medo", "coragem"]))
+```
+
+## Repertoire
+
+The examples live in `clip_evaluator/data/repertoire.json`. Opening lines are kept in their original language
+(Portuguese). To add the videos that worked on some themes:
+
+```bash
+python -m clip_evaluator.update "clóvis de barros" "cortella" --format short
+```
+
+New items come without the opening line and the reason; fill those in by hand for the best ones.
+
+## Settings
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `CLIP_EVALUATOR_SEARCH` | `on` | `off` turns off the live search (only the stored repertoire is used) |
+| `CLIP_EVALUATOR_NICHE` | the repertoire's `niche` (`filosofia`) | word added to every search to keep it on the channel's subject |
+| `CLIP_EVALUATOR_MIN_RECENT_VIEWS` | `1000` | views a recent video needs to count as working |
+| `CLIP_EVALUATOR_CACHE` | `~/.cache/clip-evaluator` | where searches are cached |
+| `CLIP_EVALUATOR_CACHE_DAYS` | `3` | how long a search is reused |
+| `CLIP_EVALUATOR_DATA` | the package's JSON | another repertoire file |
+
+The search uses `yt-dlp` only to read the result list; it downloads no video. Without internet, or when YouTube
+blocks it, the evaluator carries on with the stored repertoire.
+
+## Using it from another project
+
+Install it (`pip install -e path/to/clip-evaluator[search]`), or put the repository folder on `sys.path`
+(SupoClip and LongCut mount it at `/opt/clip-evaluator` and look there).
+
+## Tests
+
+```bash
+pip install -e .[dev]
+pytest
+```
