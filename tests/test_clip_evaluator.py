@@ -183,8 +183,66 @@ def test_style_hint_reads_the_repertoire(tmp_path, monkeypatch):
     from clip_evaluator import style_hint
 
     rep = tmp_path / "rep.json"
-    rep.write_text('{"shorts": [{"title": "A", "views": 10, "style": {"gray_share": 0.1, "cuts_per_min": 20}}]}',
+    rep.write_text('{"shorts": [{"title": "A", "why": "ok", "views": 10, "style": {"gray_share": 0.1, "cuts_per_min": 20}}]}',
                    encoding="utf-8")
     monkeypatch.setenv("CLIP_EVALUATOR_DATA", str(rep))
     assert style_hint("short")["level"] == "max"
     assert style_hint("long") is None
+
+
+def test_style_hint_ignores_withdrawn_examples(tmp_path, monkeypatch):
+    from clip_evaluator import style_hint
+
+    rep = tmp_path / "rep.json"
+    rep.write_text('{"shorts": ['
+                   '{"title": "A", "why": "ok", "views": 10, "style": {"gray_share": 0.9, "cuts_per_min": 20}},'
+                   '{"title": "B", "why": "", "views": 99999, "style": {"gray_share": 0.0, "cuts_per_min": 0}},'
+                   '{"title": "C", "why": "x", "reviewed": false, "views": 99999, "style": {"gray_share": 0, "cuts_per_min": 0}}'
+                   ']}', encoding="utf-8")
+    monkeypatch.setenv("CLIP_EVALUATOR_DATA", str(rep))
+    hint = style_hint("short")
+    assert hint["examples"] == 1 and hint["model"] == "ruptura" and hint["level"] == "max"
+
+
+def test_measurement_is_saved_only_for_the_same_video(tmp_path, monkeypatch):
+    import json
+    from clip_evaluator import style
+
+    rep = tmp_path / "rep.json"
+    rep.write_text('{"shorts": [{"title": "A", "channel": "X", "why": "ok", "url": "u1"},'
+                   ' {"title": "B", "channel": "Y", "why": "ok", "url": "u2"}]}', encoding="utf-8")
+    monkeypatch.setenv("CLIP_EVALUATOR_DATA", str(rep))
+
+    def fake_measure(url):
+        if url == "u2":  # someone points B at another video while it is measured
+            data = json.loads(rep.read_text(encoding="utf-8"))
+            data["shorts"][1]["url"] = "u3"
+            rep.write_text(json.dumps(data), encoding="utf-8")
+        return {"gray_share": 0.5, "cuts_per_min": 3.0, "seconds": 60}
+
+    monkeypatch.setattr(style, "measure_url", fake_measure)
+    assert style.main([]) == 0
+    saved = json.loads(rep.read_text(encoding="utf-8"))["shorts"]
+    assert saved[0]["style"]["cuts_per_min"] == 3.0
+    assert "style" not in saved[1] and saved[1]["url"] == "u3"
+    assert not (tmp_path / "rep.json.lock").exists()
+
+
+def test_no_search_for_a_url_when_search_is_off(monkeypatch):
+    from clip_evaluator import style
+
+    monkeypatch.setenv("CLIP_EVALUATOR_SEARCH", "off")
+    assert style._find_url({"title": "A", "channel": "X"}) is None
+    assert style._find_url({"url": "u"}) == "u"
+
+
+def test_lock_waits_and_reports_busy(tmp_path):
+    from clip_evaluator.repertoire import RepertoireBusy, locked
+
+    path = tmp_path / "rep.json"
+    with locked(path):
+        with pytest.raises(RepertoireBusy):
+            with locked(path, timeout=0.2):
+                pass
+    with locked(path):  # free again
+        pass

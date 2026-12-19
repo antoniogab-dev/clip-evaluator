@@ -27,7 +27,8 @@ import time
 from pathlib import Path
 from typing import Iterable, Optional
 
-from .repertoire import data_path, load
+from .repertoire import data_path, eligible, load, locked
+from .search import enabled as search_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -71,8 +72,12 @@ def measure_file(path: Path, timeout: float = 300) -> dict:
 
 
 def _find_url(item: dict) -> Optional[str]:
+    """The example's video: its "url", else a YouTube search by title and channel (only while
+    CLIP_EVALUATOR_SEARCH is on)."""
     if item.get("url"):
         return item["url"]
+    if not search_enabled():
+        return None
     import yt_dlp
 
     query = f"ytsearch1:{item.get('title', '')} {item.get('channel', '')}".strip()
@@ -96,6 +101,11 @@ def measure_url(url: str, timeout: float = 300) -> dict:
         if not files:
             raise RuntimeError("download produced no file")
         return measure_file(files[0], timeout)
+
+
+def _identity(item: dict) -> tuple:
+    """What identifies the video an entry stands for."""
+    return (item.get("title"), item.get("channel"), item.get("url"))
 
 
 def level_for(cuts_per_min: float) -> str:
@@ -133,9 +143,12 @@ def recommend(measured: Iterable[dict]) -> Optional[dict]:
 
 
 def style_hint(fmt: str = "short") -> Optional[dict]:
-    """The suggested model and edit level for a format, from the measured repertoire; None if not measured."""
+    """The suggested model and edit level for a format, from the measured repertoire; None if not measured.
+
+    Only examples that are reviewed right now count: one marked "reviewed": false or with its reason cleared
+    stops counting even if it was measured before."""
     items = load().get("long" if fmt == "long" else "shorts") or []
-    return recommend(i for i in items if isinstance(i, dict))
+    return recommend(i for i in items if eligible(i))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -151,7 +164,7 @@ def main(argv: list[str] | None = None) -> int:
     items = _read(path).get(section) or []
     results: dict[str, dict] = {}
     for item in items:
-        if not isinstance(item, dict) or not item.get("why") or item.get("reviewed") is False:
+        if not eligible(item):
             continue
         if item.get("style") and not args.again:
             continue
@@ -159,22 +172,34 @@ def main(argv: list[str] | None = None) -> int:
         try:
             url = _find_url(item)
             if not url:
-                print(f"not found: {title}")
+                print(f"not found: {title}" if search_enabled() else
+                      f"skipped: {title} (no url, and CLIP_EVALUATOR_SEARCH is off)")
                 continue
             style = measure_url(url)
         except Exception as exc:  # noqa: BLE001 - one video failing must not stop the rest
             print(f"failed: {title} ({type(exc).__name__}: {str(exc)[:120]})")
             continue
         style["measured_at"] = time.strftime("%Y-%m-%d")
-        results[title] = {"url": url, "style": style}
+        # Remember which entry this was measured for, to apply it only if that entry is still the same video.
+        results[title] = {"source": _identity(item), "url": url, "style": style}
         print(f"{title}: {round(style['gray_share'] * 100)}% black and white, {style['cuts_per_min']} cuts/min")
 
-    data = _read(path)  # read again: keep edits made while measuring
-    for item in data.get(section) or []:
-        if isinstance(item, dict) and item.get("title") in results:
-            item.update(results[item["title"]])
-    _write_atomic(path, data)
-    hint = recommend(i for i in data.get(section) or [] if isinstance(i, dict))
+    skipped = 0
+    with locked(path):  # read again under the shared lock: keep edits made while measuring
+        data = _read(path)
+        for item in data.get(section) or []:
+            result = results.get(item.get("title")) if isinstance(item, dict) else None
+            if result is None:
+                continue
+            if _identity(item) != result["source"] or not eligible(item):
+                skipped += 1  # the entry changed while measuring (another video, url or review): not applied
+                continue
+            item["url"] = result["url"]
+            item["style"] = result["style"]
+        _write_atomic(path, data)
+    if skipped:
+        print(f"{skipped} measurement(s) not saved: their entries changed while measuring")
+    hint = recommend(i for i in data.get(section) or [] if eligible(i))
     print(json.dumps(hint, ensure_ascii=False, indent=2) if hint else "nothing measured yet")
     return 0
 
