@@ -30,7 +30,7 @@ The examples live in `clip_evaluator/data/repertoire.json`. Opening lines are ke
 python -m clip_evaluator.update "clóvis de barros" "cortella" --format short
 ```
 
-New items come without the opening line and the reason; fill those in by hand for the best ones.
+It writes to `CLIP_EVALUATOR_DATA` when set, swaps the file in atomically and keeps edits made while it was searching. New items come with `"reviewed": false` and without the opening line and the reason: they stay out of the prompts until you fill in `why` and remove `"reviewed": false`, so text from YouTube never reaches the AI without a human look.
 
 ## Settings
 

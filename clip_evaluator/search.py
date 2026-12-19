@@ -58,10 +58,13 @@ def _cache_dir() -> Path:
     return Path(os.getenv("CLIP_EVALUATOR_CACHE") or Path.home() / ".cache" / "clip-evaluator")
 
 
-def _youtube_search(query: str) -> list[dict]:
+def _youtube_search(query: str, socket_timeout: float = 20.0) -> list[dict]:
     import yt_dlp  # only when the search runs: the package works without it
 
-    opts = {"quiet": True, "no_warnings": True, "extract_flat": "in_playlist", "skip_download": True}
+    # Bounded network calls: each request gives up after socket_timeout and is not retried, so the search
+    # thread finishes soon after theme_examples() stops waiting for it.
+    opts = {"quiet": True, "no_warnings": True, "extract_flat": "in_playlist", "skip_download": True,
+            "socket_timeout": socket_timeout, "retries": 0, "extractor_retries": 0}
     if query.startswith("http"):
         opts["playlistend"] = RESULTS
     with yt_dlp.YoutubeDL(opts) as ydl:
@@ -81,6 +84,8 @@ def _youtube_search(query: str) -> list[dict]:
 
 
 def _pick(items: Iterable[dict], fmt: str, limit: int, min_views: int = 0) -> list[dict]:
+    if limit <= 0:
+        return []
     low, high = LENGTHS.get(fmt, LENGTHS["short"])
     good = [i for i in items if isinstance(i.get("views"), int) and isinstance(i.get("seconds"), (int, float))
             and low <= i["seconds"] <= high and i.get("title") and i["views"] >= min_views]
@@ -109,44 +114,53 @@ def theme_examples(theme: str, fmt: str = "short", limit: int = 6, timeout: floa
                    search: Optional[Callable[[str], list[dict]]] = None) -> dict:
     """{"theme", "all_time": [...], "recent": [...]} for the theme; empty lists when the search fails.
 
+    The cache keeps the raw search results, keyed by the full query (theme, niche and format); the limit and
+    the recent-views threshold are applied after reading it, so each caller gets its own settings.
     ``search`` replaces the YouTube search (tests)."""
     theme = " ".join((theme or "").split())[:120]
     empty = {"theme": theme, "all_time": [], "recent": []}
-    if not theme or not enabled():
+    if not theme or not enabled() or limit <= 0:
         return empty
-    key = hashlib.sha1(f"{fmt}|{theme.lower()}".encode()).hexdigest()[:16]
+    query = " ".join(p for p in (theme, niche(), SUFFIX.get(fmt, "")) if p)
+    key = hashlib.sha1(f"{fmt}|{query.lower()}".encode()).hexdigest()[:16]
     cached = _cache_dir() / f"{key}.json"
+
+    def result(raw: dict) -> dict:
+        return {"theme": theme, "all_time": _pick(raw.get("all_time") or [], fmt, limit),
+                "recent": _pick(raw.get("recent") or [], fmt, limit, _min_recent_views())}
+
     try:
         if cached.exists() and time.time() - cached.stat().st_mtime < _cache_days() * 86400:
-            return json.loads(cached.read_text(encoding="utf-8"))
+            raw = json.loads(cached.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                return result(raw)
     except (OSError, ValueError):  # broken cache: search again
         pass
 
-    search = search or _youtube_search
-    query = " ".join(p for p in (theme, niche(), SUFFIX.get(fmt, "")) if p)
+    if search is None:
+        def search(q: str) -> list[dict]:
+            return _youtube_search(q, socket_timeout=max(5.0, min(20.0, timeout / 2)))
     recent_url = "https://www.youtube.com/results?search_query=" + quote_plus(query) + "&sp=CAI%253D"
 
     def run() -> dict:
-        all_time = _safe(search, f"ytsearch{RESULTS}:{query}")
-        recent = _safe(search, recent_url)  # sorted by upload date
-        return {"theme": theme, "all_time": _pick(all_time, fmt, limit),
-                "recent": _pick(recent, fmt, limit, _min_recent_views())}
+        return {"all_time": _safe(search, f"ytsearch{RESULTS}:{query}"),
+                "recent": _safe(search, recent_url)}  # sorted by upload date
 
     pool = ThreadPoolExecutor(1)
     try:
-        result = pool.submit(run).result(timeout=timeout)
+        raw = pool.submit(run).result(timeout=timeout)
     except FuturesTimeout:
         logger.warning("clip-evaluator: searching %r took over %.0f s; carrying on without it", theme, timeout)
         return empty
     finally:
         pool.shutdown(wait=False)
-    if result["all_time"] or result["recent"]:
+    if raw["all_time"] or raw["recent"]:
         try:
             cached.parent.mkdir(parents=True, exist_ok=True)
-            cached.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+            cached.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
         except OSError:
             pass
-    return result
+    return result(raw)
 
 
 def theme_of(topics: Optional[Iterable[str]] = None, summary: str = "", title: str = "", most: int = 2) -> str:
