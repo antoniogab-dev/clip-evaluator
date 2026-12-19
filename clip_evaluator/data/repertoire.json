@@ -1,0 +1,130 @@
+{
+  "updated_at": "2026-12-18",
+  "niche": "filosofia",
+  "note": "Real clips that worked, for the AI to compare against. Views and length read from YouTube on the date above; 'opening' is the start of the speech (auto captions, cleaned by hand), kept in the original language. Refresh with `python -m clip_evaluator.update`.",
+  "shorts": [
+    {
+      "title": "What is life, Clóvis de Barros Filho? (Provoca)",
+      "channel": "Provoca",
+      "views": 948517,
+      "seconds": 117,
+      "opening": "Uma pergunta muito simples, Clóvis: o que é a vida?",
+      "why": "A huge, universal question asked in one sentence; the answer starts right away, with no preamble."
+    },
+    {
+      "title": "What is life? | Mario Sergio Cortella (Provoca)",
+      "channel": "Provoca",
+      "views": 204790,
+      "seconds": 120,
+      "opening": "O que é a vida? A vida é um mistério que eu não conheço a origem, não sei qual é o término, mas sei que eu faço parte dela.",
+      "why": "The same big question; the first answer is already a quotable line that stands on its own."
+    },
+    {
+      "title": "Mexa-se, porra! Vá atrás dos seus sonhos | Clóvis de Barros",
+      "channel": "Clóvis de Barros",
+      "views": 1596239,
+      "seconds": 165,
+      "opening": "A coragem é impedir que o medo congele, imobilize.",
+      "why": "Opens with the strongest thesis, as a command, about something everyone feels (fear); ends on a call to action."
+    },
+    {
+      "title": "O dia em que um japonês humilhou Clóvis de Barros (com educação)",
+      "channel": "Market Makers",
+      "views": 256072,
+      "seconds": 118,
+      "opening": "A maior gentileza que já te fizeram na vida? Foi não ter reclinado a poltrona num voo de Tóquio para Pequim.",
+      "why": "A personal story with a concrete, unexpected detail in the very first sentence; the turn and the moral land before the end."
+    },
+    {
+      "title": "Mario Sergio Cortella - Do Your Best (Faça o teu melhor)",
+      "channel": "Canal do Cortella",
+      "views": 2749752,
+      "seconds": 166,
+      "opening": "Faço aqui uma pergunta, já para pensar durante a semana; só precisa pensar nas tuas atividades.",
+      "why": "Talks straight to the viewer and puts them inside the question; a work-and-life theme that fits anyone."
+    },
+    {
+      "title": "Mario Sergio Cortella - O bom líder é inspirador",
+      "channel": "Canal do Cortella",
+      "views": 696527,
+      "seconds": 151,
+      "opening": "Eu fui secretário de educação na cidade de São Paulo logo depois do educador Paulo Freire...",
+      "why": "A lived story with a famous name that leads to a practical lesson; a concrete start instead of an abstract definition."
+    },
+    {
+      "title": "Excelência no atendimento | Cortella",
+      "channel": "Growth Momentum",
+      "views": 41948,
+      "seconds": 62,
+      "opening": "E eu disse ao garçom: por favor, o senhor nos dá esse bolinho? Ele disse: eu, se fosse o senhor, não comia não.",
+      "why": "An everyday scene with dialogue and humor in the first sentence; the lesson comes from the surprise."
+    },
+    {
+      "title": "Meu filho não quer fazer faculdade | Cortella",
+      "channel": "Fórmula do Sucesso",
+      "views": 37080,
+      "seconds": 62,
+      "opening": "Eu não vou fazer faculdade, pois é: Bill Gates, Steve Jobs não terminaram a faculdade...",
+      "why": "A real family dilemma, framed as the objection the audience has already heard; the answer takes it apart."
+    },
+    {
+      "title": "Mimo é a fórmula infalível para produzir um ser humano idiota | Karnal",
+      "channel": "Leandro Karnal - Admiradores",
+      "views": 16712,
+      "seconds": 127,
+      "opening": "Vou usar uma metáfora agrícola... um pinto, se romper a casca do ovo por ele, morre.",
+      "why": "A provocative claim in the title and a visual metaphor in the speech; parenting sparks debate and shares."
+    },
+    {
+      "title": "Eu acredito em propósito na vida? | Pondé",
+      "channel": "Luiz Felipe Pondé",
+      "views": 25779,
+      "seconds": 160,
+      "opening": "Se eu acredito em propósito na vida? Olha, eu não posso dizer que não. O que eu não acredito é em propósito como fetiche.",
+      "why": "Repeats the question and immediately flips expectations with a distinction against common sense."
+    },
+    {
+      "title": "Kant ensina: se não pode contar como fez, não faça.",
+      "channel": "Canal do Cortella",
+      "views": 111919,
+      "seconds": 112,
+      "opening": "",
+      "why": "A short moral rule with a philosopher's name, easy to remember and send, like a bumper-sticker line."
+    },
+    {
+      "title": "O que Deus diria ao professor quando ele chegasse?",
+      "channel": "Canal do Cortella",
+      "views": 169014,
+      "seconds": 125,
+      "opening": "",
+      "why": "A curious, emotional question in the title; it promises an answer that only arrives at the end (holds viewers to the last second)."
+    },
+    {
+      "title": "Cansaço vs estresse: qual a diferença?",
+      "channel": "Canal do Cortella",
+      "views": 77446,
+      "seconds": 83,
+      "opening": "",
+      "why": "A contrast between two words everyone mixes up; immediately useful in the viewer's life."
+    }
+  ],
+  "long": [
+    {
+      "title": "Long cuts that perform on the channel (observed pattern)",
+      "channel": "A-Z philosophy",
+      "why": "Titles with a direct question, a story ('O dia em que...', 'A lição de...') or the speaker's strongest line with their name; one timeless theme; the first minute already delivers the main tension."
+    }
+  ],
+  "sources": [
+    "YouTube Shorts search (yt-dlp): Clóvis de Barros, Cortella, Karnal, Pondé and philosophy, sorted by views (2026-12-18).",
+    "Clip channels measured on 2026-12-18: Cortes do Flow, Canal do Cortella, Prazer Karnal (80 recent Shorts; the most viewed have a median of ~80 s, Cortella ~110 s).",
+    "https://www.shortimize.com/blog/youtube-shorts-retention-rate",
+    "https://1of10.com/blog/youtube-shorts-analytics/",
+    "https://www.scalereach.ai/blog/youtube-shorts-retention-graph-good-vs-bad/",
+    "https://www.teleprompter.com/blog/youtube-audience-retention",
+    "https://prepublish.ai/guides/first-30-seconds",
+    "https://air.io/en/youtube-hacks/advanced-retention-editing-cutting-patterns-that-keep-viewers-past-minute-8",
+    "https://cut.pro/pt-BR/blog/viral-clip-structure-2026",
+    "https://www.conbersa.ai/learn/podcast-clip-virality-anatomy"
+  ]
+}
