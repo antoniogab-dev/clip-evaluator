@@ -14,8 +14,11 @@ _cache: dict[tuple[str, int, int], dict] = {}
 
 
 def data_path() -> Path:
-    """The repertoire file: CLIP_EVALUATOR_DATA when set, else the one shipped with the package."""
-    return Path(os.getenv("CLIP_EVALUATOR_DATA") or DATA_FILE)
+    """The repertoire file: CLIP_EVALUATOR_DATA when set, else the one shipped with the package.
+
+    A symlink is followed to the real file, so every command reads, locks and replaces the same shared file
+    instead of replacing the link with a copy."""
+    return Path(os.getenv("CLIP_EVALUATOR_DATA") or DATA_FILE).resolve()
 
 
 def _empty() -> dict:
@@ -52,31 +55,55 @@ class RepertoireBusy(RuntimeError):
     """Another command is changing the repertoire file."""
 
 
+def _try_lock(handle) -> bool:
+    """A non-blocking operating-system lock on the open file; the OS drops it when the owner exits or crashes."""
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except (BlockingIOError, PermissionError) as exc:
+        if os.name == "nt" or isinstance(exc, BlockingIOError):
+            return False  # held by another writer
+        raise
+
+
+def _unlock(handle) -> None:
+    if os.name == "nt":
+        import msvcrt
+
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
 @contextmanager
-def locked(path: Path, timeout: float = 60.0, stale_after: float = 600.0):
+def locked(path: Path, timeout: float = 60.0):
     """Exclusive lock for a read-modify-write of the repertoire file, shared by every command that writes it.
 
-    A ``<file>.lock`` next to it is created atomically; others wait for it (up to ``timeout``). A lock older than
-    ``stale_after`` seconds is left over from a crash and is taken over."""
+    Uses an operating-system lock on ``<file>.lock``: it is held only while its owner runs (a crashed owner releases
+    it), so no lock is ever removed by age, and the lock file itself is never deleted. Others wait up to
+    ``timeout`` seconds, then get RepertoireBusy. Errors such as no permission to create the file propagate."""
     lock = path.with_name(path.name + ".lock")
     deadline = time.monotonic() + timeout
-    while True:
-        try:
-            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            break
-        except FileExistsError:
-            try:
-                if time.time() - lock.stat().st_mtime > stale_after:
-                    lock.unlink(missing_ok=True)
-                    continue
-            except OSError:
-                continue
+    with open(lock, "a+b") as handle:
+        if os.name == "nt" and handle.seek(0, os.SEEK_END) == 0:
+            handle.write(b"\0")  # msvcrt locks a byte range: make sure the byte exists
+            handle.flush()
+        while not _try_lock(handle):
             if time.monotonic() > deadline:
-                raise RepertoireBusy(f"{path} is being changed by another command ({lock} exists)")
+                raise RepertoireBusy(f"{path} is being changed by another command (lock held on {lock})")
             time.sleep(0.5)
-    try:
-        os.write(fd, str(os.getpid()).encode())
-        os.close(fd)
-        yield
-    finally:
-        lock.unlink(missing_ok=True)
+        try:
+            yield
+        finally:
+            _unlock(handle)

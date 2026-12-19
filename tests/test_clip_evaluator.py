@@ -183,7 +183,7 @@ def test_style_hint_reads_the_repertoire(tmp_path, monkeypatch):
     from clip_evaluator import style_hint
 
     rep = tmp_path / "rep.json"
-    rep.write_text('{"shorts": [{"title": "A", "why": "ok", "views": 10, "style": {"gray_share": 0.1, "cuts_per_min": 20}}]}',
+    rep.write_text('{"shorts": [{"title": "A", "why": "ok", "views": 10, "url": "u", "style": {"gray_share": 0.1, "cuts_per_min": 20, "url": "u"}}]}',
                    encoding="utf-8")
     monkeypatch.setenv("CLIP_EVALUATOR_DATA", str(rep))
     assert style_hint("short")["level"] == "max"
@@ -195,9 +195,10 @@ def test_style_hint_ignores_withdrawn_examples(tmp_path, monkeypatch):
 
     rep = tmp_path / "rep.json"
     rep.write_text('{"shorts": ['
-                   '{"title": "A", "why": "ok", "views": 10, "style": {"gray_share": 0.9, "cuts_per_min": 20}},'
-                   '{"title": "B", "why": "", "views": 99999, "style": {"gray_share": 0.0, "cuts_per_min": 0}},'
-                   '{"title": "C", "why": "x", "reviewed": false, "views": 99999, "style": {"gray_share": 0, "cuts_per_min": 0}}'
+                   '{"title": "A", "why": "ok", "views": 10, "url": "a", "style": {"gray_share": 0.9, "cuts_per_min": 20, "url": "a"}},'
+                   '{"title": "B", "why": "", "views": 99999, "url": "b", "style": {"gray_share": 0.0, "cuts_per_min": 0, "url": "b"}},'
+                   '{"title": "C", "why": "x", "reviewed": false, "views": 99999, "url": "c", "style": {"gray_share": 0, "cuts_per_min": 0, "url": "c"}},'
+                   '{"title": "D", "why": "x", "views": 99999, "url": "new", "style": {"gray_share": 0, "cuts_per_min": 0, "url": "old"}}'
                    ']}', encoding="utf-8")
     monkeypatch.setenv("CLIP_EVALUATOR_DATA", str(rep))
     hint = style_hint("short")
@@ -225,7 +226,9 @@ def test_measurement_is_saved_only_for_the_same_video(tmp_path, monkeypatch):
     saved = json.loads(rep.read_text(encoding="utf-8"))["shorts"]
     assert saved[0]["style"]["cuts_per_min"] == 3.0
     assert "style" not in saved[1] and saved[1]["url"] == "u3"
-    assert not (tmp_path / "rep.json.lock").exists()
+    from clip_evaluator.repertoire import locked
+    with locked(rep, timeout=0):  # released after the run
+        pass
 
 
 def test_no_search_for_a_url_when_search_is_off(monkeypatch):
@@ -246,3 +249,36 @@ def test_lock_waits_and_reports_busy(tmp_path):
                 pass
     with locked(path):  # free again
         pass
+
+
+def test_wrong_length_is_not_saved_and_search_result_must_match(tmp_path, monkeypatch):
+    import json
+    from clip_evaluator import style
+
+    rep = tmp_path / "rep.json"
+    rep.write_text('{"shorts": [{"title": "A", "channel": "X", "why": "ok", "url": "u1", "seconds": 120}]}',
+                   encoding="utf-8")
+    monkeypatch.setenv("CLIP_EVALUATOR_DATA", str(rep))
+    monkeypatch.setattr(style, "measure_url", lambda url: {"gray_share": 0, "cuts_per_min": 1, "seconds": 3198})
+    assert style.main([]) == 0
+    assert "style" not in json.loads(rep.read_text(encoding="utf-8"))["shorts"][0]
+
+    entry = {"title": "Que é a vida?", "channel": "Provoca", "seconds": 120}
+    assert style._same_video(entry, {"title": "Que e a vida", "channel": "TV Cultura - Provoca", "duration": 118})
+    assert not style._same_video(entry, {"title": "Que é a vida? (completo)", "channel": "Provoca", "duration": 120})
+    assert not style._same_video(entry, {"title": "Que é a vida?", "channel": "Provoca", "duration": 3198})
+
+
+def test_symlinked_repertoire_is_written_through(tmp_path, monkeypatch):
+    import os
+    from clip_evaluator.repertoire import data_path
+
+    real = tmp_path / "real.json"
+    real.write_text("{}", encoding="utf-8")
+    link = tmp_path / "link.json"
+    try:
+        os.symlink(real, link)
+    except (OSError, NotImplementedError):
+        pytest.skip("no symlinks here")
+    monkeypatch.setenv("CLIP_EVALUATOR_DATA", str(link))
+    assert data_path() == real.resolve()

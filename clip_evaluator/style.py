@@ -85,7 +85,34 @@ def _find_url(item: dict) -> Optional[str]:
                            "socket_timeout": 20}) as ydl:
         info = ydl.extract_info(query, download=False) or {}
     entries = [e for e in info.get("entries") or [] if e and e.get("id")]
-    return f"https://www.youtube.com/watch?v={entries[0]['id']}" if entries else None
+    if not entries or not _same_video(item, entries[0]):
+        return None  # the first result is not clearly this example: better unmeasured than the wrong clip
+    return f"https://www.youtube.com/watch?v={entries[0]['id']}"
+
+
+def _norm(text: str) -> str:
+    import unicodedata
+
+    text = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode().lower()
+    return " ".join("".join(c if c.isalnum() else " " for c in text).split())
+
+
+def _same_video(item: dict, found: dict) -> bool:
+    """A search result stands for the entry only if its title and channel match and, when both are known, its
+    length is close to the entry's."""
+    if _norm(found.get("title", "")) != _norm(item.get("title", "")):
+        return False
+    channel = _norm(item.get("channel", ""))
+    if channel and channel not in _norm(found.get("channel") or found.get("uploader") or ""):
+        return False
+    return _close_length(item.get("seconds"), found.get("duration"))
+
+
+def _close_length(expected, actual) -> bool:
+    """True unless both lengths are known and differ by more than 10 s and 20%."""
+    if not expected or not actual:
+        return True
+    return abs(float(actual) - float(expected)) <= max(10.0, 0.2 * float(expected))
 
 
 def measure_url(url: str, timeout: float = 300) -> dict:
@@ -148,7 +175,13 @@ def style_hint(fmt: str = "short") -> Optional[dict]:
     Only examples that are reviewed right now count: one marked "reviewed": false or with its reason cleared
     stops counting even if it was measured before."""
     items = load().get("long" if fmt == "long" else "shorts") or []
-    return recommend(i for i in items if eligible(i))
+    return recommend(i for i in items if eligible(i) and _current(i))
+
+
+def _current(item: dict) -> bool:
+    """The saved metrics describe the entry's video: measured from its current url (when it has one)."""
+    style = item.get("style")
+    return isinstance(style, dict) and bool(item.get("url")) and style.get("url") == item["url"]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -166,8 +199,8 @@ def main(argv: list[str] | None = None) -> int:
     for item in items:
         if not eligible(item):
             continue
-        if item.get("style") and not args.again:
-            continue
+        if item.get("style") and _current(item) and not args.again:
+            continue  # already measured from this url (a corrected url is measured again)
         title = item.get("title", "")
         try:
             url = _find_url(item)
@@ -179,7 +212,12 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:  # noqa: BLE001 - one video failing must not stop the rest
             print(f"failed: {title} ({type(exc).__name__}: {str(exc)[:120]})")
             continue
+        if not _close_length(item.get("seconds"), style.get("seconds")):
+            print(f"not saved: {title} (the video at {url} lasts {style.get('seconds')}s, the entry says "
+                  f"{item.get('seconds')}s: probably another clip)")
+            continue
         style["measured_at"] = time.strftime("%Y-%m-%d")
+        style["url"] = url
         # Remember which entry this was measured for, to apply it only if that entry is still the same video.
         results[title] = {"source": _identity(item), "url": url, "style": style}
         print(f"{title}: {round(style['gray_share'] * 100)}% black and white, {style['cuts_per_min']} cuts/min")
@@ -199,7 +237,7 @@ def main(argv: list[str] | None = None) -> int:
         _write_atomic(path, data)
     if skipped:
         print(f"{skipped} measurement(s) not saved: their entries changed while measuring")
-    hint = recommend(i for i in data.get(section) or [] if eligible(i))
+    hint = recommend(i for i in data.get(section) or [] if eligible(i) and _current(i))
     print(json.dumps(hint, ensure_ascii=False, indent=2) if hint else "nothing measured yet")
     return 0
 

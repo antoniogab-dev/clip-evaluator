@@ -44,7 +44,7 @@ python -m clip_evaluator.style --format short
 
 For each reviewed example it downloads a small 240p copy (no audio, deleted right after), measures with ffmpeg the
 share in black and white and the cuts per minute, and saves them next to the example. Needs `yt-dlp` and `ffmpeg`.
-Add `--again` to measure everything again. An example without a `url` is found by a YouTube search only while `CLIP_EVALUATOR_SEARCH` is on. Only reviewed examples count, so marking one `"reviewed": false` or clearing its `why` takes it out of the suggestion too. `update` and `style` take a shared `repertoire.json.lock` while they write, so they never overwrite each other; close the file in your editor while they run.
+Add `--again` to measure everything again. An example without a `url` is found by a YouTube search only while `CLIP_EVALUATOR_SEARCH` is on. Only reviewed examples count, so marking one `"reviewed": false` or clearing its `why` takes it out of the suggestion too. A search result is used only when its title, channel and length match the entry, and a measurement is not saved when the video's length is far from the entry's `seconds`. Each measurement keeps the `url` it came from: after you correct an entry's `url`, its old numbers stop counting and the next `style` run measures it again. `update` and `style` hold an operating-system lock on `repertoire.json.lock` while they write, so they never overwrite each other (a crashed command releases it); close the file in your editor while they run. If `CLIP_EVALUATOR_DATA` is a symlink, the real file is the one read, locked and replaced.
 
 ## Settings
 
