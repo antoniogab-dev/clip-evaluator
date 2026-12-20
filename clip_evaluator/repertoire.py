@@ -92,15 +92,22 @@ def locked(path: Path, timeout: float = 60.0):
 
     Uses an operating-system lock on ``<file>.lock``: it is held only while its owner runs (a crashed owner releases
     it), so no lock is ever removed by age, and the lock file itself is never deleted. A new lock file gets the
-    repertoire's read/write permissions, so every account that may write the repertoire may also open its lock. Others wait up to
+    repertoire's group and read/write permissions (its creator always keeps read/write), so every account that may write the repertoire may also open its lock. Others wait up to
     ``timeout`` seconds, then get RepertoireBusy. Errors such as no permission to create the file propagate."""
     lock = path.with_name(path.name + ".lock")
     deadline = time.monotonic() + timeout
     created = not lock.exists()
     with open(lock, "a+b") as handle:
         if created and os.name != "nt" and path.exists():
-            try:  # the lock file opens for the same accounts as the repertoire it guards (not wider)
-                os.chmod(lock, path.stat().st_mode & 0o666)
+            # the lock file opens for the same accounts as the repertoire it guards (not wider): its group and
+            # read/write bits, while its creator keeps read/write access to it
+            info = path.stat()
+            try:
+                os.chown(lock, -1, info.st_gid)
+            except OSError:
+                pass
+            try:
+                os.chmod(lock, (info.st_mode & 0o666) | 0o600)
             except OSError:
                 pass
         if os.name == "nt" and handle.seek(0, os.SEEK_END) == 0:

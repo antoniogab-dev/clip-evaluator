@@ -192,9 +192,11 @@ def style_hint(fmt: str = "short") -> Optional[dict]:
 
 
 def _current(item: dict) -> bool:
-    """The saved metrics describe the entry's video: measured from its current url (when it has one)."""
+    """The saved metrics describe the entry's video: measured from its current url (when it has one), and the
+    measured length still agrees with the entry's length (a corrected length makes old metrics stale)."""
     style = item.get("style")
-    return isinstance(style, dict) and bool(item.get("url")) and style.get("url") == item["url"]
+    return (isinstance(style, dict) and bool(item.get("url")) and style.get("url") == item["url"]
+            and _close_length(item.get("seconds"), style.get("seconds")))
 
 
 def main(argv: list[str] | None = None) -> int:

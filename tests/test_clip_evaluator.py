@@ -200,7 +200,8 @@ def test_style_hint_ignores_withdrawn_examples(tmp_path, monkeypatch):
                    '{"title": "A", "why": "ok", "views": 10, "url": "a", "style": {"gray_share": 0.9, "cuts_per_min": 20, "url": "a"}},'
                    '{"title": "B", "why": "", "views": 99999, "url": "b", "style": {"gray_share": 0.0, "cuts_per_min": 0, "url": "b"}},'
                    '{"title": "C", "why": "x", "reviewed": false, "views": 99999, "url": "c", "style": {"gray_share": 0, "cuts_per_min": 0, "url": "c"}},'
-                   '{"title": "D", "why": "x", "views": 99999, "url": "new", "style": {"gray_share": 0, "cuts_per_min": 0, "url": "old"}}'
+                   '{"title": "D", "why": "x", "views": 99999, "url": "new", "style": {"gray_share": 0, "cuts_per_min": 0, "url": "old"}},'
+                   '{"title": "E", "why": "x", "views": 99999, "url": "e", "seconds": 600, "style": {"gray_share": 0, "cuts_per_min": 0, "url": "e", "seconds": 60}}'
                    ']}', encoding="utf-8")
     monkeypatch.setenv("CLIP_EVALUATOR_DATA", str(rep))
     hint = style_hint("short")
