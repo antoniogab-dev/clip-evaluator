@@ -2,8 +2,8 @@
 
     python -m clip_evaluator.style --format short
 
-For each reviewed example in the repertoire, downloads a small copy of the video (240p, no audio, deleted right
-after), and measures with ffmpeg:
+For each reviewed example in the repertoire, downloads a small copy of the video (video only: 240p, or the smallest
+stream when there is none; deleted right after), and measures with ffmpeg:
 
 * ``gray_share``: share of the video in black and white (one frame per second, colour saturation near zero);
 * ``cuts_per_min``: hard cuts and fast reframes per minute (ffmpeg scene changes).
@@ -40,7 +40,8 @@ GRAY_VIDEO_SHARE = 0.3
 SCENE_THRESHOLD = 0.3
 # Cuts per minute: under LEVELS[0] is subtle, under LEVELS[1] is bold, above is max.
 LEVELS = (6.0, 14.0)
-VIDEO_FORMAT = "bv*[height<=240][ext=mp4]/bv*[height<=360]/worst[height>=144]"
+# Video only (no audio track): 240p when there is one, else the smallest video stream.
+VIDEO_FORMAT = "bv[height<=240][ext=mp4]/bv[height<=240]/wv"
 
 
 def _run(command: list[str], timeout: float) -> str:
@@ -239,12 +240,13 @@ def main(argv: list[str] | None = None) -> int:
         data = _read(path)
         for item in data.get(section) or []:
             # Each measurement belongs to the entry it was taken for (same title, channel and url).
-            result = results.get(_identity(item)) if isinstance(item, dict) else None
+            key = _identity(item) if isinstance(item, dict) else None
+            result = results.get(key) if key else None
             if result is None or not eligible(item):
                 continue
-            item["url"] = result["url"]
+            item["url"] = result["url"]  # may give a url-less entry its url: count it under the key it had
             item["style"] = result["style"]
-            applied.add(_identity(item))
+            applied.add(key)
         if applied:
             _write_atomic(path, data)  # nothing measured: the file is left untouched
     skipped = len(results.keys() - applied)

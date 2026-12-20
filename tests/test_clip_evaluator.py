@@ -346,3 +346,29 @@ def test_symlinked_repertoire_is_written_through(tmp_path, monkeypatch):
         pytest.skip("no symlinks here")
     monkeypatch.setenv("CLIP_EVALUATOR_DATA", str(link))
     assert data_path() == real.resolve()
+
+
+def test_search_found_url_counts_as_saved(tmp_path, monkeypatch, capsys):
+    import json
+    from clip_evaluator import style
+
+    rep = tmp_path / "rep.json"
+    rep.write_text('{"shorts": [{"title": "A", "channel": "X", "why": "ok"}]}', encoding="utf-8")
+    monkeypatch.setenv("CLIP_EVALUATOR_DATA", str(rep))
+    monkeypatch.setattr(style, "_find_url", lambda item: "found")
+    monkeypatch.setattr(style, "measure_url", lambda url: {"gray_share": 0, "cuts_per_min": 1.0, "seconds": 60})
+    assert style.main([]) == 0
+    assert json.loads(rep.read_text(encoding="utf-8"))["shorts"][0]["url"] == "found"
+    assert "not saved" not in capsys.readouterr().out
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX permission bits")
+def test_new_lock_file_follows_repertoire_permissions(tmp_path):
+    from clip_evaluator.repertoire import locked
+
+    path = tmp_path / "rep.json"
+    path.write_text("{}", encoding="utf-8")
+    path.chmod(0o664)
+    with locked(path):
+        pass
+    assert (tmp_path / "rep.json.lock").stat().st_mode & 0o777 == 0o664

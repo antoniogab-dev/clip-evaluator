@@ -91,11 +91,18 @@ def locked(path: Path, timeout: float = 60.0):
     """Exclusive lock for a read-modify-write of the repertoire file, shared by every command that writes it.
 
     Uses an operating-system lock on ``<file>.lock``: it is held only while its owner runs (a crashed owner releases
-    it), so no lock is ever removed by age, and the lock file itself is never deleted. Others wait up to
+    it), so no lock is ever removed by age, and the lock file itself is never deleted. A new lock file gets the
+    repertoire's read/write permissions, so every account that may write the repertoire may also open its lock. Others wait up to
     ``timeout`` seconds, then get RepertoireBusy. Errors such as no permission to create the file propagate."""
     lock = path.with_name(path.name + ".lock")
     deadline = time.monotonic() + timeout
+    created = not lock.exists()
     with open(lock, "a+b") as handle:
+        if created and os.name != "nt" and path.exists():
+            try:  # the lock file opens for the same accounts as the repertoire it guards (not wider)
+                os.chmod(lock, path.stat().st_mode & 0o666)
+            except OSError:
+                pass
         if os.name == "nt" and handle.seek(0, os.SEEK_END) == 0:
             handle.write(b"\0")  # msvcrt locks a byte range: make sure the byte exists
             handle.flush()
