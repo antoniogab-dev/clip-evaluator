@@ -13,11 +13,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import tempfile
 import time
 from pathlib import Path
 
-from .repertoire import data_path
+from .repertoire import data_path, locked
 from .search import theme_examples
 
 
@@ -29,13 +30,17 @@ def _read(path: Path) -> dict:
 
 
 def _write_atomic(path: Path, data: dict) -> None:
-    """Writes a complete file next to the target, then swaps it in; the old file stays intact on failure."""
+    """Writes a complete file next to the target, then swaps it in; the old file stays intact on failure.
+
+    The new file keeps the old one's permission bits, so readers under other accounts keep reading it."""
     fd, tmp = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
             handle.flush()
             os.fsync(handle.fileno())
+        if path.exists():
+            shutil.copymode(path, tmp)
         os.replace(tmp, path)
     except BaseException:
         try:
@@ -61,20 +66,22 @@ def main(argv: list[str] | None = None) -> int:
         found_items += [(theme, item) for item in found["all_time"] + found["recent"]]
         print(f"{theme}: {len(found['all_time'])} all-time, {len(found['recent'])} recent")
 
-    # Read the file again right before writing, so edits made while the search ran are kept.
-    data = _read(path)
-    items = data.setdefault("long" if args.fmt == "long" else "shorts", [])
-    known = {(i.get("title") or "").lower() for i in items if isinstance(i, dict)}
-    added = 0
-    for theme, item in found_items:
-        if item["title"].lower() in known:
-            continue
-        known.add(item["title"].lower())
-        items.append({"title": item["title"], "channel": item["channel"], "views": item["views"],
-                      "seconds": item["seconds"], "theme": theme, "opening": "", "why": "", "reviewed": False})
-        added += 1
-    data["updated_at"] = time.strftime("%Y-%m-%d")
-    _write_atomic(path, data)
+    # Read the file again right before writing, under the shared lock, so edits made while the search ran and
+    # other commands writing the repertoire are kept.
+    with locked(path):
+        data = _read(path)
+        items = data.setdefault("long" if args.fmt == "long" else "shorts", [])
+        known = {(i.get("title") or "").lower() for i in items if isinstance(i, dict)}
+        added = 0
+        for theme, item in found_items:
+            if item["title"].lower() in known:
+                continue
+            known.add(item["title"].lower())
+            items.append({"title": item["title"], "channel": item["channel"], "views": item["views"],
+                          "seconds": item["seconds"], "theme": theme, "opening": "", "why": "", "reviewed": False})
+            added += 1
+        data["updated_at"] = time.strftime("%Y-%m-%d")
+        _write_atomic(path, data)
     print(f"{added} new videos in {path} (marked \"reviewed\": false until you fill in why they work)")
     return 0
 

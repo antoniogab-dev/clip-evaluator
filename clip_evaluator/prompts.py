@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from .repertoire import load
+from .repertoire import eligible, load
 from .search import theme_examples
 
 SHORT_RULES = """WHAT MAKES A SHORT WORK (research on retention + philosophy Shorts with hundreds of thousands to millions of views):
@@ -43,7 +43,7 @@ def _stored_examples(fmt: str, limit: int) -> list[dict]:
     items = load().get("long" if fmt == "long" else "shorts", [])
     if not isinstance(items, list):
         return []
-    reviewed = [i for i in items if isinstance(i, dict) and i.get("why") and i.get("reviewed", True) is not False]
+    reviewed = [i for i in items if eligible(i)]
     return sorted(reviewed, key=lambda i: -(i.get("views") or 0))[:limit]
 
 
