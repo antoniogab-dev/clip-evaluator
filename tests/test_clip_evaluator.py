@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from clip_evaluator import format_for, ranking_block, selection_block, theme_of
@@ -267,6 +269,68 @@ def test_wrong_length_is_not_saved_and_search_result_must_match(tmp_path, monkey
     assert style._same_video(entry, {"title": "Que e a vida", "channel": "TV Cultura - Provoca", "duration": 118})
     assert not style._same_video(entry, {"title": "Que é a vida? (completo)", "channel": "Provoca", "duration": 120})
     assert not style._same_video(entry, {"title": "Que é a vida?", "channel": "Provoca", "duration": 3198})
+    assert not style._same_video(entry, {"title": "Que é a vida?", "channel": "Provoca Fans", "duration": 120})
+    aliased = dict(entry, channel_aliases=["Provoca Oficial"])
+    assert style._same_video(aliased, {"title": "Que é a vida?", "channel": "Provoca Oficial", "duration": 120})
+
+
+def test_non_latin_titles_are_compared_not_erased():
+    from clip_evaluator import style
+
+    assert style._norm("人生是什么") == "人生是什么" and style._norm("Ação!") == "acao"
+    entry = {"title": "人生是什么", "channel": "频道", "seconds": 60}
+    assert not style._same_video(entry, {"title": "如何学习", "channel": "频道", "duration": 60})
+    assert not style._same_video(entry, {"title": "人生是什么", "channel": "别的频道", "duration": 60})
+    assert style._same_video(entry, {"title": "人生是什么", "channel": "频道", "duration": 60})
+    assert not style._same_video({"title": "?!"}, {"title": "", "duration": 60})
+
+
+def test_entries_with_the_same_title_get_their_own_measurement(tmp_path, monkeypatch):
+    import json
+    from clip_evaluator import style
+
+    rep = tmp_path / "rep.json"
+    rep.write_text('{"shorts": [{"title": "A", "channel": "X", "why": "ok", "url": "u1"},'
+                   ' {"title": "A", "channel": "Y", "why": "ok", "url": "u2"}]}', encoding="utf-8")
+    monkeypatch.setenv("CLIP_EVALUATOR_DATA", str(rep))
+    monkeypatch.setattr(style, "measure_url",
+                        lambda url: {"gray_share": 0, "cuts_per_min": 1.0 if url == "u1" else 2.0, "seconds": 60})
+    assert style.main([]) == 0
+    saved = json.loads(rep.read_text(encoding="utf-8"))["shorts"]
+    assert [i["style"]["cuts_per_min"] for i in saved] == [1.0, 2.0]
+
+
+def test_nothing_measured_leaves_the_file_untouched(tmp_path, monkeypatch):
+    from clip_evaluator import style
+
+    rep = tmp_path / "rep.json"
+    text = '{"shorts": [{"title": "A", "channel": "X", "why": "ok"}]}'
+    rep.write_text(text, encoding="utf-8")
+    monkeypatch.setenv("CLIP_EVALUATOR_DATA", str(rep))
+    monkeypatch.setenv("CLIP_EVALUATOR_SEARCH", "off")
+    assert style.main([]) == 0
+    assert rep.read_text(encoding="utf-8") == text
+
+
+def test_unresolvable_repertoire_path_loads_empty(monkeypatch):
+    from clip_evaluator import repertoire
+
+    def broken():
+        raise RuntimeError("Symlink loop")
+
+    monkeypatch.setattr(repertoire, "data_path", broken)
+    assert repertoire.load() == {"shorts": [], "long": []}
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX permission bits")
+def test_atomic_write_keeps_permissions(tmp_path):
+    from clip_evaluator.update import _write_atomic
+
+    path = tmp_path / "rep.json"
+    path.write_text("{}", encoding="utf-8")
+    path.chmod(0o644)
+    _write_atomic(path, {"shorts": []})
+    assert path.stat().st_mode & 0o777 == 0o644
 
 
 def test_symlinked_repertoire_is_written_through(tmp_path, monkeypatch):

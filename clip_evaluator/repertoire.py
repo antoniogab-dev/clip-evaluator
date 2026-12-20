@@ -29,15 +29,15 @@ def load() -> dict:
     """The repertoire as a dict; an empty one when the file is missing, broken or not a JSON object.
 
     Only a valid file is cached, keyed by its path, size and modification time, so a file that is fixed or
-    edited is read again."""
-    path = data_path()
+    edited is read again. A path that cannot be resolved (such as a looping symlink) also gives the empty one."""
     try:
+        path = data_path()
         stat = path.stat()
         key = (str(path), stat.st_mtime_ns, stat.st_size)
         if key in _cache:
             return _cache[key]
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, RuntimeError, ValueError):
         return _empty()
     if not isinstance(data, dict):
         return _empty()

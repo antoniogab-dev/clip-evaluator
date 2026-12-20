@@ -91,19 +91,31 @@ def _find_url(item: dict) -> Optional[str]:
 
 
 def _norm(text: str) -> str:
+    """Lower case without accents or punctuation; letters of any script are kept ("é" -> "e", "人生" stays)."""
     import unicodedata
 
-    text = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode().lower()
+    text = "".join(c for c in unicodedata.normalize("NFKD", text or "") if not unicodedata.combining(c)).casefold()
     return " ".join("".join(c if c.isalnum() else " " for c in text).split())
+
+
+def _same_channel(item: dict, found: dict) -> bool:
+    """The result's channel is the entry's: the same name, one of the entry's "channel_aliases", or a whole part of
+    a name such as "TV Cultura - Provoca" (never a longer name such as "Provoca Fans")."""
+    wanted = {_norm(n) for n in [item.get("channel", "")] + list(item.get("channel_aliases") or [])} - {""}
+    if not wanted:
+        return True  # the entry names no channel
+    name = found.get("channel") or found.get("uploader") or ""
+    parts = {_norm(name)} | {_norm(p) for p in re.split(r"\s+[-|–—:]\s+", name)}
+    return bool(wanted & parts)
 
 
 def _same_video(item: dict, found: dict) -> bool:
     """A search result stands for the entry only if its title and channel match and, when both are known, its
     length is close to the entry's."""
-    if _norm(found.get("title", "")) != _norm(item.get("title", "")):
+    title = _norm(item.get("title", ""))
+    if not title or _norm(found.get("title", "")) != title:
         return False
-    channel = _norm(item.get("channel", ""))
-    if channel and channel not in _norm(found.get("channel") or found.get("uploader") or ""):
+    if not _same_channel(item, found):
         return False
     return _close_length(item.get("seconds"), found.get("duration"))
 
@@ -195,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
 
     path = data_path()
     items = _read(path).get(section) or []
-    results: dict[str, dict] = {}
+    results: dict[tuple, dict] = {}
     for item in items:
         if not eligible(item):
             continue
@@ -219,22 +231,23 @@ def main(argv: list[str] | None = None) -> int:
         style["measured_at"] = time.strftime("%Y-%m-%d")
         style["url"] = url
         # Remember which entry this was measured for, to apply it only if that entry is still the same video.
-        results[title] = {"source": _identity(item), "url": url, "style": style}
+        results[_identity(item)] = {"url": url, "style": style}
         print(f"{title}: {round(style['gray_share'] * 100)}% black and white, {style['cuts_per_min']} cuts/min")
 
-    skipped = 0
+    applied: set[tuple] = set()
     with locked(path):  # read again under the shared lock: keep edits made while measuring
         data = _read(path)
         for item in data.get(section) or []:
-            result = results.get(item.get("title")) if isinstance(item, dict) else None
-            if result is None:
-                continue
-            if _identity(item) != result["source"] or not eligible(item):
-                skipped += 1  # the entry changed while measuring (another video, url or review): not applied
+            # Each measurement belongs to the entry it was taken for (same title, channel and url).
+            result = results.get(_identity(item)) if isinstance(item, dict) else None
+            if result is None or not eligible(item):
                 continue
             item["url"] = result["url"]
             item["style"] = result["style"]
-        _write_atomic(path, data)
+            applied.add(_identity(item))
+        if applied:
+            _write_atomic(path, data)  # nothing measured: the file is left untouched
+    skipped = len(results.keys() - applied)
     if skipped:
         print(f"{skipped} measurement(s) not saved: their entries changed while measuring")
     hint = recommend(i for i in data.get(section) or [] if eligible(i) and _current(i))
