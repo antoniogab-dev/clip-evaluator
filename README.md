@@ -32,6 +32,11 @@ python -m clip_evaluator.update "clóvis de barros" "cortella" --format short
 
 It writes to `CLIP_EVALUATOR_DATA` when set, swaps the file in atomically and keeps edits made while it was searching. New items come with `"reviewed": false` and without the opening line and the reason: they stay out of the prompts until you fill in `why` and remove `"reviewed": false`, so text from YouTube never reaches the AI without a human look.
 
+For the `short` format, half of the examples shown to the AI are clips of up to 50 seconds: sorted by views alone, the
+one-to-three-minute hits would push them out. Each prompt shows up to 24 stored Shorts by default (`examples=` changes
+it). The `tiktok` format (1.5 to 2 min) leaves out the examples of up to 60 seconds. Entries may carry `published` and
+`measured_at`, the dates the video went up and its views were read.
+
 ## Edit style suggestion
 
 `style_hint(fmt)` suggests the edit style the repertoire's hits use: the model (`ruptura` when most of their views
