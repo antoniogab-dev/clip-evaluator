@@ -1,9 +1,10 @@
+import json
 import os
 
 import pytest
 
 from clip_evaluator import format_for, ranking_block, selection_block, theme_of
-from clip_evaluator import search
+from clip_evaluator import prompts, search
 from clip_evaluator.repertoire import load
 
 
@@ -373,3 +374,45 @@ def test_new_lock_file_follows_repertoire_permissions(tmp_path):
     with locked(path):
         pass
     assert (tmp_path / "rep.json.lock").stat().st_mode & 0o777 == 0o664
+
+
+def _use_shorts(tmp_path, monkeypatch, shorts):
+    rep = tmp_path / "rep.json"
+    rep.write_text(json.dumps({"shorts": shorts}), encoding="utf-8")
+    monkeypatch.setenv("CLIP_EVALUATOR_DATA", str(rep))
+
+
+def _clip(title, seconds, views):
+    return {"title": title, "seconds": seconds, "views": views, "why": "ok"}
+
+
+def test_half_of_the_shorts_shown_are_brief(tmp_path, monkeypatch):
+    _use_shorts(tmp_path, monkeypatch, [_clip(f"long{n}", 120, 1000 + n) for n in range(6)]
+                + [_clip(f"brief{n}", 40, 10 + n) for n in range(6)])
+    shown = prompts._stored_examples("short", 5)
+    assert [i["title"] for i in shown] == ["long5", "long4", "brief5", "brief4", "brief3"]
+
+
+def test_free_places_go_to_the_other_lengths(tmp_path, monkeypatch):
+    _use_shorts(tmp_path, monkeypatch, [_clip("brief", 50, 1), _clip("a", 51, 4), _clip("b", 90, 3), _clip("c", 90, 2)])
+    assert [i["title"] for i in prompts._stored_examples("short", 4)] == ["a", "b", "c", "brief"]
+    _use_shorts(tmp_path, monkeypatch, [_clip("long", 90, 9)] + [_clip(f"brief{n}", 40, n) for n in range(1, 5)])
+    assert len(prompts._stored_examples("short", 4)) == 4
+    assert prompts._stored_examples("short", 0) == []
+
+
+def test_tiktok_leaves_out_the_brief_ones(tmp_path, monkeypatch):
+    _use_shorts(tmp_path, monkeypatch, [_clip("brief", 60, 9), _clip("fits", 61, 1), {"title": "unknown", "why": "ok"}])
+    assert [i["title"] for i in prompts._stored_examples("tiktok", 8)] == ["fits", "unknown"]
+    assert prompts.BRIEF_RULE not in selection_block("tiktok")
+    assert prompts.BRIEF_RULE in selection_block("short")
+
+
+def test_brief_examples_in_the_repertoire_are_complete():
+    brief = [i for i in load()["shorts"] if i.get("seconds", 0) <= 60]
+    assert sum(35 <= i["seconds"] <= 50 for i in brief) >= 10
+    for item in brief:
+        assert item["url"].startswith("https://www.youtube.com/watch?v=") and item["opening"] and item["why"]
+        assert item["views"] > 0 and item["published"] and item["measured_at"]
+    urls = [i["url"] for i in load()["shorts"] if i.get("url")]
+    assert len(urls) == len(set(urls))

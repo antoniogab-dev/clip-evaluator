@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-18",
+  "updated_at": "2026-12-28",
   "niche": "filosofia",
-  "note": "Real clips that worked, for the AI to compare against. Views and length read from YouTube on the date above; 'opening' is the start of the speech (auto captions, cleaned by hand), kept in the original language. Refresh with `python -m clip_evaluator.update`.",
+  "note": "Real clips that worked, for the AI to compare against. Views and length read from YouTube on each entry's 'measured_at' (2026-12-18 when it has none); 'opening' is the start of the speech (auto captions, cleaned by hand), kept in the original language. Refresh with `python -m clip_evaluator.update`.",
   "shorts": [
     {
       "title": "What is life, Clóvis de Barros Filho? (Provoca)",
@@ -170,6 +170,259 @@
       "seconds": 83,
       "opening": "",
       "why": "A contrast between two words everyone mixes up; immediately useful in the viewer's life."
+    },
+    {
+      "title": "A definição mais bonita de felicidade que você verá hoje | Clóvis de Barros",
+      "channel": "reflexões transcendentais",
+      "views": 1575415,
+      "seconds": 38,
+      "published": "2026-10-30",
+      "measured_at": "2026-12-28",
+      "opening": "Isso me lembra de um aluno que me disse: 'Posso trazer minha mãe na próxima aula?'",
+      "why": "A tiny real scene with dialogue in the first seconds; the abstract idea (happiness) is only named after the story, in two sentences.",
+      "url": "https://www.youtube.com/watch?v=XaumfP1QbvY"
+    },
+    {
+      "title": "Qual foi a sua primeira palavra? #SHORTS",
+      "channel": "Canal do Cortella",
+      "views": 1524238,
+      "seconds": 41,
+      "published": "2023-02-21",
+      "measured_at": "2026-12-28",
+      "opening": "Qual é a primeira palavra que um ser humano aprende a entender e dizer? Não é mamãe.",
+      "why": "A question everyone thinks they can answer, denied right away; the funny baby scene leads to a serious point about freedom.",
+      "url": "https://www.youtube.com/watch?v=FUOMcCcdVng"
+    },
+    {
+      "title": "Mario Sergio Cortella - Tenha piedade de nós #SHORTS",
+      "channel": "Canal do Cortella",
+      "views": 1331661,
+      "seconds": 43,
+      "published": "2022-09-28",
+      "measured_at": "2026-12-28",
+      "opening": "Quando terminou no Mineirão, Alemanha 7, Brasil 1, a gente não ficou com raiva da Alemanha.",
+      "why": "Starts from a memory the whole audience shares, tells an unknown backstage detail and closes on a three-part definition of mercy that works as a quote.",
+      "url": "https://www.youtube.com/watch?v=kS2TIevU3RM"
+    },
+    {
+      "title": "REGRA DE OURO DE ETIQUETA | Leandro Karnal",
+      "channel": "reflexões transcendentais",
+      "views": 607433,
+      "seconds": 41,
+      "published": "2025-08-19",
+      "measured_at": "2026-12-28",
+      "opening": "A única regra de ouro da etiqueta à mesa é não constranger outra pessoa.",
+      "why": "The rule comes whole in the first sentence and goes against what people expect from etiquette; the rest is one example of it.",
+      "url": "https://www.youtube.com/watch?v=yZLqdE2pAes"
+    },
+    {
+      "title": "Mario Sergio Cortella - Contra o idiota nem os deuses têm força #SHORTS",
+      "channel": "Canal do Cortella",
+      "views": 571386,
+      "seconds": 40,
+      "published": "2022-03-04",
+      "measured_at": "2026-12-28",
+      "opening": "Quem é caipira como eu sabe: há pessoas que é difícil. Os gregos diziam: contra o idiota, nem os deuses têm força.",
+      "why": "Humor plus an ancient saying about a person everyone knows; the pig joke makes it easy to send to a friend.",
+      "url": "https://www.youtube.com/watch?v=5V61ZtmgKsQ"
+    },
+    {
+      "title": "se eu me encontrasse com Deus, iria lhe perguntar... | Ariano Suassuna | #shorts",
+      "channel": "AtoMotivado - Motivação",
+      "views": 562446,
+      "seconds": 44,
+      "published": "2022-11-04",
+      "measured_at": "2026-12-28",
+      "opening": "Se eu conversasse com Deus, iria lhe perguntar por que é que sofremos tanto quando viemos para cá.",
+      "why": "A bold question to God in the first line, then a poem with rhythm and rhyme; the last verse is the strongest one.",
+      "url": "https://www.youtube.com/watch?v=8Cyf5jh70oI"
+    },
+    {
+      "title": "Mario Sergio Cortella - O teu erro não te define #SHORTS",
+      "channel": "Canal do Cortella",
+      "views": 507518,
+      "seconds": 40,
+      "published": "2022-02-18",
+      "measured_at": "2026-12-28",
+      "opening": "Ontem de tarde, numa fala, eu dizia algo que eu quero retomar aqui: o teu erro não te define.",
+      "why": "One comforting sentence, repeated and explained with no detour; it speaks to anyone who feels guilty.",
+      "url": "https://www.youtube.com/watch?v=zkoSLmI_S14"
+    },
+    {
+      "title": "Pra trás, nem pra pegar impulso! 💪#clovisdebarros #filosofia",
+      "channel": "Clóvis de Barros",
+      "views": 420735,
+      "seconds": 44,
+      "published": "2025-03-07",
+      "measured_at": "2026-12-28",
+      "opening": "Meu pai não pôde estudar, mas dizia coisas que depois eu encontrei, quase com as mesmas palavras, na filosofia mais sofisticada.",
+      "why": "An affectionate family story that puts a simple father side by side with Nietzsche; the father's saying is the final line.",
+      "url": "https://www.youtube.com/watch?v=caEnPz76NQg"
+    },
+    {
+      "title": "A prova mais bonita de que você ama alguém | Clóvis de Barros",
+      "channel": "reflexões transcendentais",
+      "views": 401741,
+      "seconds": 36,
+      "published": "2026-10-22",
+      "measured_at": "2026-12-28",
+      "opening": "Se você imaginar um aluno que chega em dezembro para você e diz: 'Eu queria continuar tendo aula com você o ano que vem'.",
+      "why": "A concrete situation first, its meaning (\"he is saying he loves you\") only near the end: the viewer waits for the reveal.",
+      "url": "https://www.youtube.com/watch?v=sWK9V9N47d8"
+    },
+    {
+      "title": "Mario Sergio Cortella - Liberdade",
+      "channel": "Canal do Cortella",
+      "views": 369311,
+      "seconds": 41,
+      "published": "2025-04-26",
+      "measured_at": "2026-12-28",
+      "opening": "Kant tem uma frase difícil de lidar: ser livre é fazer o que não se quer.",
+      "why": "A paradox announced as a paradox; the viewer stays to have the contradiction solved, and it is, inside the clip.",
+      "url": "https://www.youtube.com/watch?v=GnL2t3kzyZc"
+    },
+    {
+      "title": "Clovis de Barros - Que vida você está vivendo?",
+      "channel": "Mente de Ambição",
+      "views": 228081,
+      "seconds": 40,
+      "published": "2026-01-30",
+      "measured_at": "2026-12-28",
+      "opening": "Que vida você tá vivendo? A tua ou a que decidiram em seu nome?",
+      "why": "A direct question that corners the viewer, then short repeated phrases that build up to a defiant last line.",
+      "url": "https://www.youtube.com/watch?v=qa4nmetBJas"
+    },
+    {
+      "title": "O AMOR FAZ SOFRER? | Pondé",
+      "channel": "reflexões transcendentais",
+      "views": 162873,
+      "seconds": 35,
+      "published": "2023-09-12",
+      "measured_at": "2026-12-28",
+      "opening": "Às vezes a pessoa que você ama é justamente aquela que consegue fazer você sofrer mais.",
+      "why": "A painful truth most people have lived, with no introduction; closes on an image (a life that tasted of nothing).",
+      "url": "https://www.youtube.com/watch?v=E8ZHbBMYDfc"
+    },
+    {
+      "title": "A ÚNICA VEZ EM QUE JESUS PERDEU A CALMA | Leandro Karnal",
+      "channel": "Lições de Mestres",
+      "views": 147503,
+      "seconds": 35,
+      "published": "2026-11-16",
+      "measured_at": "2026-12-28",
+      "opening": "O único acesso de fúria de Jesus não foi com uma adúltera, não foi com o publicano.",
+      "why": "Says who it was not and holds the answer back; the answer is a criticism people recognise today.",
+      "url": "https://www.youtube.com/watch?v=emOXCZnsphs"
+    },
+    {
+      "title": "A resposta de Jesus que ainda choca todo mundo | Clóvis de Barros",
+      "channel": "reflexões transcendentais",
+      "views": 65500,
+      "seconds": 43,
+      "published": "2026-12-25",
+      "measured_at": "2026-12-28",
+      "opening": "Jesus disse coisas que ninguém tinha dito antes. Jesus, grande sábio que era, respondeu à nossa pergunta: o que é que a vida tem que ter para valer a pena?",
+      "why": "A universal question credited to a figure everyone knows, with the answer delayed to the second half.",
+      "url": "https://www.youtube.com/watch?v=1xSeNIjklNM"
+    },
+    {
+      "title": "O PESO DE FICAR A SÓS CONSIGO MESMO | Leandro Karnal",
+      "channel": "reflexões transcendentais",
+      "views": 281187,
+      "seconds": 34,
+      "published": "2025-05-25",
+      "measured_at": "2026-12-28",
+      "opening": "As pessoas poderiam ser perfeitamente felizes sozinhas, mas são poucas.",
+      "why": "Loneliness, a theme everyone feels, turned into one strong image: being alone is a mirror with Medusa in it.",
+      "url": "https://www.youtube.com/watch?v=nYuFOCXABEc"
+    },
+    {
+      "title": "Autocuidado | Monja Coen",
+      "channel": "Monja Coen Oficial",
+      "views": 279623,
+      "seconds": 31,
+      "published": "2026-10-10",
+      "measured_at": "2026-12-28",
+      "opening": "Você mora sozinha? É o seu lugar sagrado.",
+      "why": "Talks to one precise person in four words, then gives small practical orders with warmth and humor.",
+      "url": "https://www.youtube.com/watch?v=IqyM4nrmx4E"
+    },
+    {
+      "title": "Mario Sergio Cortella - A finalidade da vida #SHORTS",
+      "channel": "Canal do Cortella",
+      "views": 2623951,
+      "seconds": 60,
+      "published": "2021-12-03",
+      "measured_at": "2026-12-28",
+      "opening": "Os chineses dizem: quando duas pessoas vêm andando por uma estrada, cada uma carregando um pão...",
+      "why": "A short parable the viewer can picture and wants to see solved; the payoff (each leaves with two ideas) comes in the first half.",
+      "url": "https://www.youtube.com/watch?v=F16ZZNT_XA8"
+    },
+    {
+      "title": "QUAL É O SENTIDO DA VIDA? (LÚCIA HELENA GALVÃO) #shorts",
+      "channel": "Os Sócios Podcast",
+      "views": 2179586,
+      "seconds": 60,
+      "published": "2023-09-13",
+      "measured_at": "2026-12-28",
+      "opening": "Eu tinha 11 anos de idade e estava assistindo à Sessão da Tarde, minha mãe do meu lado.",
+      "why": "A childhood scene full of nostalgia that turns into the biggest question of all: why are we doing this?",
+      "url": "https://www.youtube.com/watch?v=s7iP9ZPpQAk"
+    },
+    {
+      "title": "O discurso que desmonta a meritocracia | Clóvis de Barros",
+      "channel": "reflexões transcendentais",
+      "views": 1319618,
+      "seconds": 58,
+      "published": "2026-10-29",
+      "measured_at": "2026-12-28",
+      "opening": "Se você tiver uma escola pública tão boa quanto a privada, na hora do pau todo mundo concorre igual.",
+      "why": "A clear position on a subject that divides people, shown by two children born on the same day; it invites comments and shares.",
+      "url": "https://www.youtube.com/watch?v=DvQO6z2VemQ"
+    },
+    {
+      "title": "Mario Sergio Cortella - Um dia nós vamos morrer, mas todos os outros dias não #SHORTS",
+      "channel": "Canal do Cortella",
+      "views": 815914,
+      "seconds": 59,
+      "published": "2022-12-28",
+      "measured_at": "2026-12-28",
+      "opening": "Meus filhos cresceram vendo, do lado de fora da geladeira em casa, um quadrinho do Charlie Brown e do Snoopy.",
+      "why": "A homely object and known characters carry the theme of death; Snoopy's reply is the quotable line.",
+      "url": "https://www.youtube.com/watch?v=LN1GCI-cfhw"
+    },
+    {
+      "title": "Bill Gates largou a faculdade. Por que eu deveria fazer? | Cortella",
+      "channel": "Antes de ser óbvio",
+      "views": 715514,
+      "seconds": 53,
+      "published": "2026-12-23",
+      "measured_at": "2026-12-28",
+      "opening": "Pai, eu não vou fazer faculdade. Bill Gates não terminou a faculdade, Steve Jobs não terminou a faculdade.",
+      "why": "Acts out a family argument both sides know; the reply (\"first get into Harvard, then drop out\") is a punchline at the end.",
+      "url": "https://www.youtube.com/watch?v=A7OYDl5GCsM"
+    },
+    {
+      "title": "A Lagarta (Lúcia Helena - Nova Acrópole)",
+      "channel": "aprendiz eterno - pílulas de filosofia",
+      "views": 494104,
+      "seconds": 60,
+      "published": "2023-12-22",
+      "measured_at": "2026-12-28",
+      "opening": "Como diz o budismo, a dor é veículo de consciência.",
+      "why": "A fable about a caterpillar freed from pain, with the twist kept for the very last words (all the others had become butterflies).",
+      "url": "https://www.youtube.com/watch?v=6-RZKxYqZJs"
+    },
+    {
+      "title": "ESTOICISMO: Viemos ao mundo para CRESCER como seres humanos | Lúcia Helena Galvão",
+      "channel": "Pacientemente",
+      "views": 366966,
+      "seconds": 51,
+      "published": "2025-06-18",
+      "measured_at": "2026-12-28",
+      "opening": "Nada acontece ao homem que não seja próprio do homem. Isso é uma frase de Marco Aurélio, imperador romano.",
+      "why": "Opens on a quote with a famous name and applies it at once to the speaker's own life, about a hurt anyone has had.",
+      "url": "https://www.youtube.com/watch?v=LMwLkggfwbo"
     }
   ],
   "long": [
@@ -181,6 +434,7 @@
   ],
   "sources": [
     "YouTube Shorts search (yt-dlp): Clóvis de Barros, Cortella, Karnal, Pondé and philosophy, sorted by views (2026-12-18).",
+    "YouTube Shorts search and the Canal do Cortella Shorts tab, about 1,300 Shorts: the 450 with most views checked one by one for exact length and views, keeping 20 to 60 s clips on the channel's themes (2026-12-28).",
     "Clip channels measured on 2026-12-18: Cortes do Flow, Canal do Cortella, Prazer Karnal (80 recent Shorts; the most viewed have a median of ~80 s, Cortella ~110 s).",
     "https://www.shortimize.com/blog/youtube-shorts-retention-rate",
     "https://1of10.com/blog/youtube-shorts-analytics/",
